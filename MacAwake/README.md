@@ -10,9 +10,11 @@ MacAwake adds itself as a login item the first time it runs, so it starts with y
 
 Requires macOS 14 or later and the Swift toolchain (Xcode Command Line Tools is enough).
 
+From the repo root:
+
 ```sh
-scripts/build.sh            # builds build/MacAwake.app (universal, ad-hoc signed)
-scripts/build.sh --install  # also copies it to /Applications and launches it
+scripts/build.sh MacAwake            # builds build/MacAwake.app (universal, ad-hoc signed)
+scripts/build.sh MacAwake --install  # also copies it to /Applications and launches it
 ```
 
 ## How it works
@@ -21,4 +23,4 @@ While on, MacAwake holds an IOKit power assertion, the same mechanism `caffeinat
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
+MIT. See [LICENSE](../LICENSE).

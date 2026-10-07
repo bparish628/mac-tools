@@ -11,12 +11,12 @@ Requires macOS 13 (Ventura) or later.
 WindowSnap builds with the Swift toolchain (Command Line Tools are enough — no
 full Xcode required):
 
-```bash
-./build.sh
-```
+From the repo root:
 
-This compiles a release build and packages it as `build/WindowSnap.app`, ad-hoc
-signed. Move it wherever you like (e.g. `/Applications`) and launch it.
+```bash
+scripts/build.sh WindowSnap            # builds build/WindowSnap.app (universal, ad-hoc signed)
+scripts/build.sh WindowSnap --install  # also copies it to /Applications and launches it
+```
 
 > **Note:** the ad-hoc signature changes on every build. If Accessibility
 > access stops working after a rebuild, reset and re-grant it:
@@ -92,5 +92,5 @@ Choose **Quit WindowSnap** from the menu-bar icon (`⌘Q` while the menu is open
 Run the checks with:
 
 ```bash
-swift run WindowSnapChecks
+swift run --package-path WindowSnap WindowSnapChecks
 ```
