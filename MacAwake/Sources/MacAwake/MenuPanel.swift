@@ -1,3 +1,4 @@
+import MacAwakeCore
 import SwiftUI
 
 struct MenuPanel: View {
@@ -19,6 +20,15 @@ struct MenuPanel: View {
             }
             .padding(.vertical, 10)
 
+            if let failure = controller.lidHold.failure {
+                Text(failure.message)
+                    .font(.caption)
+                    .foregroundStyle(.red)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .textSelection(.enabled)
+                    .padding(.bottom, 10)
+            }
+
             Divider()
 
             DisclosureRow(title: "Duration", expanded: $showDurations, chevron: .down)
@@ -34,6 +44,8 @@ struct MenuPanel: View {
                 VStack(alignment: .leading, spacing: 8) {
                     Toggle("Launch at login", isOn: Binding(get: { controller.launchAtLogin }, set: controller.setLaunchAtLogin))
                     Toggle("Keep display on", isOn: $controller.keepDisplayOn)
+                    Toggle("Stay awake with lid closed", isOn: Binding(get: { controller.awakeWithLidClosed }, set: controller.setAwakeWithLidClosed))
+                        .disabled(controller.isAuthorizingLidHold)
                 }
                 .toggleStyle(.switch)
                 .controlSize(.small)
@@ -54,6 +66,17 @@ struct MenuPanel: View {
         .padding(.horizontal, 16)
         .padding(.vertical, 4)
         .frame(width: 300)
+    }
+}
+
+private extension LidSleepHold.Failure {
+    var message: String {
+        switch self {
+        case .hold:
+            "Closing the lid will still put your Mac to sleep. Turn \"Stay awake with lid closed\" off and on to set it up again."
+        case .release:
+            "Your Mac can't sleep. To fix it, run this in Terminal: sudo pmset -a disablesleep 0"
+        }
     }
 }
 

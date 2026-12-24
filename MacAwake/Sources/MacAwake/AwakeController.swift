@@ -1,5 +1,6 @@
-import Foundation
+import AppKit
 import IOKit.pwr_mgt
+import MacAwakeCore
 import Observation
 import ServiceManagement
 
@@ -11,7 +12,9 @@ enum AwakeState: Equatable {
 @MainActor
 @Observable
 final class AwakeController {
-    private(set) var state: AwakeState = .off
+    private(set) var state: AwakeState = .off {
+        didSet { updateLidHold() }
+    }
     var duration: AwakeDuration = .indefinitely {
         didSet { if isOn { start() } }
     }
@@ -21,6 +24,14 @@ final class AwakeController {
             if isOn { start() }
         }
     }
+    private(set) var awakeWithLidClosed = UserDefaults.standard.bool(forKey: "awakeWithLidClosed") {
+        didSet {
+            UserDefaults.standard.set(awakeWithLidClosed, forKey: "awakeWithLidClosed")
+            updateLidHold()
+        }
+    }
+    private(set) var isAuthorizingLidHold = false
+    let lidHold = LidSleepHold()
     private(set) var launchAtLogin = SMAppService.mainApp.status == .enabled
 
     private var assertionID: IOPMAssertionID = 0
@@ -30,10 +41,29 @@ final class AwakeController {
 
     init() {
         registerLoginItemOnFirstLaunch()
+        updateLidHold()
+        // Unlike the power assertion, the lid hold does not end with the process.
+        NotificationCenter.default.addObserver(
+            forName: NSApplication.willTerminateNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated { self?.stop() }
+        }
     }
 
     func setOn(_ on: Bool) {
         on ? start() : stop()
+    }
+
+    func setAwakeWithLidClosed(_ enabled: Bool) {
+        guard enabled, !SleepDisabledSetting.canSet() else {
+            awakeWithLidClosed = enabled
+            return
+        }
+        isAuthorizingLidHold = true
+        Task {
+            awakeWithLidClosed = await SleepDisabledSetting.authorize()
+            isAuthorizingLidHold = false
+        }
     }
 
     func setLaunchAtLogin(_ enabled: Bool) {
@@ -74,6 +104,10 @@ final class AwakeController {
     private func stop() {
         releaseAssertion()
         state = .off
+    }
+
+    private func updateLidHold() {
+        lidHold.update(held: isOn && awakeWithLidClosed)
     }
 
     private func releaseAssertion() {
